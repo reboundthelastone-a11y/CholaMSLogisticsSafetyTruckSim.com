@@ -1,0 +1,882 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workplace Safety Training Simulator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #2563EB;
+            --primary-hover: #1D4ED8;
+            --safety-amber: #F59E0B;
+            --success-green: #10B981;
+            --bg-dark: #0F172A;
+            --text-dark: #1E293B;
+            --card-light: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-dark);
+            color: #FFFFFF;
+        }
+
+        /* =========================
+           MAIN MENU
+        ========================= */
+        #main-menu {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.95)),
+                        url("https://d2oir5eh8rty2e.cloudfront.net/assets/images/loading_bay_background_13a8e173-c826-401b-80fb-aabdaea07ce6.webp");
+            background-size: cover;
+            background-position: center;
+            z-index: 999;
+            transition: opacity 0.4s ease, visibility 0.4s;
+        }
+
+        #menu-card {
+            width: 560px;
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 24px;
+            padding: 48px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #menu-title {
+            font-size: 40px;
+            font-weight: 700;
+            color: #FFFFFF;
+            margin-bottom: 16px;
+            letter-spacing: -0.02em;
+        }
+
+        #menu-sub {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #94A3B8;
+            margin-bottom: 36px;
+        }
+
+        #start-btn {
+            border: none;
+            background: var(--primary-blue);
+            color: white;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 16px 40px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+        }
+
+        #start-btn:hover {
+            transform: translateY(-2px);
+            background: var(--primary-hover);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
+        }
+
+        /* =========================
+           GAME SCREEN & SMOOTH ZOOM VIEWPORT
+        ========================= */
+        #game-world {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            display: none;
+            background: linear-gradient(rgba(15, 23, 42, 0.08), rgba(15, 23, 42, 0.08)),
+                        url("https://d2oir5eh8rty2e.cloudfront.net/assets/images/loading_bay_background_13a8e173-c826-401b-80fb-aabdaea07ce6.webp");
+            background-size: cover;
+            background-position: center;
+        }
+
+        #viewport-stage {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 1920px;
+            height: 1080px;
+            transform: translate(-50%, -50%) scale(var(--stage-scale, 1));
+            transform-origin: center center;
+        }
+
+        #scene-container {
+            position: absolute;
+            width: 1920px;
+            height: 1080px;
+            left: 0;
+            top: 0;
+            transform: scale(1);
+            transform-origin: center center;
+            /* Smooth cubic transition removes target stuttering completely */
+            transition: transform 1.2s cubic-bezier(0.25, 1, 0.5, 1), 
+                        left 1.2s cubic-bezier(0.25, 1, 0.5, 1), 
+                        top 1.2s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        #background {
+            position: absolute;
+            width: 1920px;
+            height: 1080px;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        /* =========================
+           INTERACTIVE ENTITIES
+        ========================= */
+        .interactive-object {
+            position: absolute;
+            cursor: pointer;
+            transition: filter 0.3s ease, transform 0.2s ease;
+        }
+
+        .interactive-object > img {
+            pointer-events: none;
+        }
+
+        /* =========================
+            WORKER
+            ========================= */
+            #worker {
+                position: absolute;
+                left: 500px;
+                top: 430px;
+                width: 135px;
+                height: 255px;
+                z-index: 999;
+            }
+
+            #worker > img {
+                position: absolute;
+                left: -45px;
+                top: -15px;
+                width: 250px !important;
+                max-width: none;
+                display: block;
+            }
+
+            /* =========================
+            TRUCK
+            ========================= */
+            #truck {
+                position: absolute;
+                left: 520px;
+                top: 180px;
+                width: 2160px;
+                height: 800px;
+                z-index: 2;
+            }
+
+            #truck > img {
+                position: absolute;
+                left: -100px;
+                top: -35px;
+                width: 1150px !important;
+                max-width: none;
+                display: block;
+            }
+
+        .interactive-object:hover {
+            transform: scale(1.03);
+            filter: brightness(1.1);
+        }
+        
+        .interactive-object.completed {
+            filter: brightness(0.85);
+        }
+
+        /* =========================
+           ATTENTION MARKERS
+        ========================= */
+        .marker {
+            position: absolute;
+            width: 44px;
+            height: 44px;
+            border: 3px solid var(--safety-amber);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+            pointer-events: none;
+            box-shadow: 0 0 16px rgba(245, 158, 11, 0.5);
+            background: rgba(245, 158, 11, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .interactive-object.completed .marker {
+            border-color: var(--success-green);
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
+            background: rgba(16, 185, 129, 0.1);
+            animation: pulse-success 2.5s infinite;
+        }
+
+        #worker-marker {
+            left: 50%;
+            top: 14%;
+            transform: translate(-50%, -50%);
+        }
+
+        #truck-marker {
+            left: 38%;
+            top: 38%;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.08); opacity: 0.5; }
+            100% { transform: translate(-50%, -50%) scale(0.8); opacity: 1; }
+        }
+
+        @keyframes pulse-success {
+            0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.05); opacity: 0.4; }
+            100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.8; }
+        }
+
+        /* =========================
+           DIALOGUE SYSTEM
+        ========================= */
+        #dialogue {
+            position: absolute;
+            bottom: 48px;
+            left: 50%;
+            transform: translateX(-50%);
+
+            background: var(--card-light);
+            padding: 32px;
+            border-radius: 20px;
+            width: 680px;
+            display: none;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3),
+                        0 10px 10px -5px rgba(0, 0, 0, 0.2);
+            animation: slideUp 0.35s ease;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            z-index: 500;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translate(-50%, 20px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        #title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #text {
+            font-size: 18px;
+            line-height: 1.6;
+            color: #475569;
+            margin-bottom: 24px;
+            min-height: 72px;
+        }
+
+        .btn-row {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        button.ui-btn {
+            border: none;
+            padding: 14px 28px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.15s ease;
+            font-family: inherit;
+        }
+
+        #close {
+            background: #F1F5F9;
+            color: #64748B;
+        }
+
+        #close:hover {
+            background: #E2E8F0;
+            color: #475569;
+        }
+
+        #next {
+            background: var(--primary-blue);
+            color: white;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+        }
+
+        #next:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        /* =========================
+           COMPLETION SYSTEM
+        ========================= */
+        #complete {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        #complete-card {
+            background: var(--card-light);
+            width: 540px;
+            padding: 48px;
+            border-radius: 24px;
+            text-align: center;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: scaleIn 0.4s ease;
+            color: var(--text-dark);
+        }
+
+        @keyframes scaleIn {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        #complete-icon {
+            width: 80px;
+            height: 80px;
+            background: #E8FBF4;
+            color: var(--success-green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            margin: 0 auto 24px auto;
+        }
+
+        #complete-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: var(--text-dark);
+        }
+
+        #complete-text {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #64748B;
+            margin-bottom: 32px;
+        }
+
+        #review-btn {
+            background: var(--primary-blue);
+            color: white;
+            padding: 16px 36px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        #review-btn:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="main-menu">
+        <div id="menu-card">
+            <div id="menu-title">Chola MS Logistics Safety Protocol</div>
+            <div id="menu-sub">
+                Enterprise-grade logistics safety compliance simulator. Perform comprehensive evaluations on deployment staff personnel and fleet transport assets.
+            </div>
+            <button id="start-btn">Launch Simulator →</button>
+        </div>
+    </div>
+
+    <div id="game-world">
+        <div id="viewport-stage">
+        <div id="scene-container">
+            <img id="background" src="background.png" alt="Loading Dock Background">
+
+            <div id="worker" class="interactive-object" title="Personnel Inspection">
+                <img style="width:100%; display:block;" src="worker.png" alt="Logistics Operator">
+                <!-- <div class="marker" id="worker-marker"></div> -->
+            </div>
+
+            <div id="truck" class="interactive-object" title="Fleet Vehicle Inspection">
+                <img style="width:100%; display:block;" src="truck.png" alt="Transport Vehicle">
+                <div class="marker" id="truck-marker"></div>
+            </div>        </div>
+        </div>
+
+        <div id="dialogue">
+            <div id="title">Safety Information</div>
+            <div id="text">Processing security checklist data...</div>
+            <div class="btn-row">
+                <button id="close" class="ui-btn">Exit Overview</button>
+                <button id="next" class="ui-btn">Next Step →</button>
+            </div>
+        </div>
+
+        <div id="complete">
+            <div id="complete-card">
+                <div id="complete-icon">✓</div>
+                <div id="complete-title">Training Module Complete</div>
+                <div id="complete-text">
+                    You have verified all primary safety checkpoints for both field staff deployment and vehicle fleet maintenance. Operational readiness is logged.
+                </div>
+                <button id="review-btn">Restart Assessment</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================
+           AUDIO SYSTEM
+        ========================================= */
+        const clickSound = new Audio("https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/click_sound_027d1690-a797-4b97-8b41-e9b99fff6947.mp3");
+        const zoomSound = new Audio("https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/zoom_transition_sound_b361fd39-a46c-4887-9edb-27f8b0eba9d2.mp3");
+        const dialogueSound = new Audio("https://d2oir5eh8rty2e.cloudfront.net/assets/sounds/effect/dialogue_open_sound_63c36dd4-e328-4d91-9986-eda3f4545f71.mp3");
+
+        [clickSound, zoomSound, dialogueSound].forEach(sound => sound.volume = 0.5);
+
+        /* =========================================
+           ENTERPRISE COMPLIANCE CONFIG
+        ========================================= */
+        const config = {
+            workerDialogues: [
+
+                "Driver Physical Fitness\n\nThe driver is fit for duty and medically capable of operating the vehicle safely.",
+                "Driver Physical Fitness\n\nThe driver is free from fever, illness, injury, body pain, or any physical discomfort.",
+                "Driver Physical Fitness\n\nThe driver shows no signs of fatigue, exhaustion, or reduced alertness.",
+                "Driver Physical Fitness\n\nThe driver is adequately hydrated before commencing the journey.",
+                "Driver Physical Fitness\n\nThe driver has consumed sufficient food before starting the trip.",
+                "Driver Physical Fitness\n\nThe driver is physically capable of carrying out loading, unloading, and inspection activities.",
+
+                "Mental Fitness\n\nThe driver is alert, attentive, and fully focused on driving duties.",
+                "Mental Fitness\n\nThe driver is free from stress, anger, anxiety, or emotional disturbance that may affect driving performance.",
+                "Mental Fitness\n\nThe driver is not distracted by personal issues or external concerns.",
+                "Mental Fitness\n\nThe driver is not under the influence of alcohol, drugs, or medication that may impair driving ability.",
+                "Mental Fitness\n\nThe driver is mentally prepared to respond appropriately to road hazards and emergencies.",
+                "Mental Fitness\n\nThe driver demonstrates a positive attitude towards safety and compliance.",
+
+                "Sleep and Rest\n\nThe driver has obtained adequate sleep prior to reporting for duty.",
+                "Sleep and Rest\n\nThe driver complies with company requirements regarding driving hours and rest periods.",
+                "Sleep and Rest\n\nThe driver shows no signs of drowsiness or sleep deprivation.",
+                "Sleep and Rest\n\nPlanned rest breaks have been identified along the route.",
+                "Sleep and Rest\n\nThe driver feels refreshed and ready to commence the journey.",
+
+                "Competency and Compliance\n\nThe driver possesses a valid driving licence appropriate for the vehicle being operated.",
+                "Competency and Compliance\n\nThe driver is familiar with the assigned route and delivery locations.",
+                "Competency and Compliance\n\nThe driver understands emergency response procedures and reporting requirements.",
+                "Competency and Compliance\n\nThe journey management plan has been reviewed and understood.",
+                "Competency and Compliance\n\nCustomer requirements and delivery instructions have been clearly understood.",
+
+                "Driver Documentation\n\nThe driver's licence is available and valid.",
+                "Driver Documentation\n\nMedical fitness documentation is available where required.",
+                "Driver Documentation\n\nThe trip sheet and journey plan are available and complete.",
+                "Driver Documentation\n\nEmergency contact information is readily accessible.",
+                "Driver Documentation\n\nVehicle documents have been verified and are available in the vehicle.",
+
+                "Personal Safety\n\nThe seat belt is functional and will be worn throughout the journey.",
+                "Personal Safety\n\nThe driver's mobile phone is fully charged and available for emergency communication.",
+                "Personal Safety\n\nA reflective safety vest is available and in good condition.",
+                "Personal Safety\n\nAppropriate safety footwear is available and will be used when required.",
+                "Personal Safety\n\nA torch or flashlight is available for night operations.",
+                "Personal Safety\n\nThe driver has attended the daily safety briefing or toolbox talk before departure.",
+                "Personal Safety\n\nThe driver understands the specific risks associated with the planned journey.",
+                "Personal Safety\n\nThe driver has completed a fit-for-duty self-assessment before starting work.",
+                "Personal Safety\n\nThe driver carries sufficient drinking water for the journey.",
+                "Personal Safety\n\nThe driver has the required corrective eyewear available if prescribed.",
+                "Personal Safety\n\nThe driver understands and complies with the company's mobile phone policy.",
+                "Personal Safety\n\nThe driver understands the fatigue management and reporting procedure.",
+                "Personal Safety\n\nThe driver understands the breakdown and emergency escalation procedures.",
+                "Personal Safety\n\nThe driver is prepared to maintain safe following distances throughout the journey.",
+                "Personal Safety\n\nThe driver understands defensive driving principles and hazard anticipation techniques.",
+                "Personal Safety\n\nThe driver understands blind spot management and safe overtaking procedures.",
+                "Personal Safety\n\nThe driver understands and will comply with all speed management requirements."
+
+            ],
+            truckDialogues: [
+
+                "360° Walk-Around Inspection\n\nA complete 360-degree inspection of the vehicle has been conducted before departure.",
+                "360° Walk-Around Inspection\n\nNo visible damage is observed on the front, rear, or sides of the vehicle.",
+                "360° Walk-Around Inspection\n\nHeadlights, high beams, low beams, and fog lamps are functioning correctly.",
+                "360° Walk-Around Inspection\n\nThe windshield is clean and free from damage that may impair visibility.",
+                "360° Walk-Around Inspection\n\nWindshield wipers and washer systems are functioning properly.",
+                "360° Walk-Around Inspection\n\nRegistration plates are securely mounted and clearly visible.",
+                "360° Walk-Around Inspection\n\nTyres are in good condition and free from visible damage.",
+                "360° Walk-Around Inspection\n\nWheel nuts are secure and show no signs of loosening.",
+                "360° Walk-Around Inspection\n\nMud flaps are installed and in good condition.",
+                "360° Walk-Around Inspection\n\nReflectors and reflective markings are visible and undamaged.",
+                "360° Walk-Around Inspection\n\nSide and rear underrun protection devices are intact and secure.",
+                "360° Walk-Around Inspection\n\nNo fuel, oil, coolant, hydraulic fluid, or air leaks are observed.",
+                "360° Walk-Around Inspection\n\nTail lamps, brake lamps, indicators, reverse lamps, and warning lights are functioning correctly.",
+                "360° Walk-Around Inspection\n\nThe reverse alarm system is operational.",
+                "360° Walk-Around Inspection\n\nNo loose or damaged components are observed beneath the vehicle.",
+                "360° Walk-Around Inspection\n\nSuspension components, brake chambers, and air lines are secure and undamaged.",
+
+                "Cab Inspection\n\nThe driver's seat is correctly adjusted for safe operation.",
+                "Cab Inspection\n\nThe seat belt is functional and free from damage.",
+                "Cab Inspection\n\nThe horn is operational.",
+                "Cab Inspection\n\nThe steering system functions normally without excessive free play.",
+                "Cab Inspection\n\nMirrors are correctly adjusted to minimize blind spots.",
+                "Cab Inspection\n\nDashboard warning lights indicate normal operating conditions.",
+                "Cab Inspection\n\nAir conditioning or ventilation systems are functioning properly.",
+                "Cab Inspection\n\nThe fire extinguisher is accessible and properly secured.",
+                "Cab Inspection\n\nCabin steps and handholds are secure and free from damage.",
+
+                "Mechanical Condition\n\nThe service braking system operates effectively.",
+                "Mechanical Condition\n\nThe parking brake operates effectively and securely holds the vehicle.",
+                "Mechanical Condition\n\nAir pressure levels are within the normal operating range.",
+                "Mechanical Condition\n\nNo air leaks are detected within the braking system.",
+                "Mechanical Condition\n\nABS warning indicators show normal operating conditions.",
+                "Mechanical Condition\n\nSteering response is normal and free from unusual noises.",
+                "Mechanical Condition\n\nTyre pressures are maintained within the manufacturer's recommended limits.",
+                "Mechanical Condition\n\nTyre tread depth meets legal and company requirements.",
+                "Mechanical Condition\n\nTyres are free from cuts, bulges, exposed cords, or other defects.",
+                "Mechanical Condition\n\nA spare tyre is available and serviceable where applicable.",
+                "Mechanical Condition\n\nSuspension components are functioning correctly and free from visible damage.",
+                "Mechanical Condition\n\nFuel levels are sufficient for the planned journey.",
+                "Mechanical Condition\n\nEngine oil, coolant, brake fluid, power steering fluid, and DEF/AdBlue levels have been checked.",
+                "Mechanical Condition\n\nBattery terminals are secure and free from corrosion.",
+                "Mechanical Condition\n\nElectrical wiring is intact and free from damage.",
+                "Mechanical Condition\n\nGPS tracking equipment is operational.",
+                "Mechanical Condition\n\nCamera and monitoring systems are functioning correctly.",
+
+                "Before Loading\n\nThe loading plan has been reviewed and approved.",
+                "Before Loading\n\nThe vehicle's carrying capacity will not be exceeded.",
+                "Before Loading\n\nLoad weight distribution has been planned appropriately.",
+                "Before Loading\n\nVehicle dimensions and height requirements have been verified.",
+
+                "During Loading\n\nVehicles are positioned according to the approved loading plan.",
+                "During Loading\n\nLoading ramps are secure and safe for operation.",
+                "During Loading\n\nVehicle overloading is prevented at all times.",
+                "During Loading\n\nAdequate spacing is maintained between loaded vehicles.",
+                "During Loading\n\nA guide or cleaner assists during docking and positioning activities.",
+                "During Loading\n\nVehicle keys are handed over according to company procedures after positioning.",
+
+                "After Loading\n\nWheel chocks have been installed where required.",
+                "After Loading\n\nLashing belts, chains, and restraint systems are properly secured.",
+                "After Loading\n\nRatchets have been tightened to the required tension.",
+                "After Loading\n\nLocking pins and hydraulic deck locks are fully engaged.",
+                "After Loading\n\nNo loose equipment, tools, or materials remain on the carrier.",
+                "After Loading\n\nNo vehicle component protrudes beyond permitted limits.",
+                "After Loading\n\nA secondary load security inspection has been completed.",
+
+                "Load Stability Verification\n\nLoad weight is evenly distributed across all axles.",
+                "Load Stability Verification\n\nThe centre of gravity is maintained within safe limits.",
+                "Load Stability Verification\n\nUpper deck vehicles are properly secured.",
+                "Load Stability Verification\n\nLower deck vehicles are properly secured.",
+                "Load Stability Verification\n\nNo movement of loaded vehicles is observed.",
+                "Load Stability Verification\n\nA final tug test has been conducted on all restraints.",
+                "Load Stability Verification\n\nThe manufacturer's loading sequence has been followed.",
+                "Load Stability Verification\n\nVehicle doors, windows, mirrors, and accessories are secured as required.",
+                "Load Stability Verification\n\nLoaded vehicles have been inspected for transport-related damage.",
+                "Load Stability Verification\n\nA final load security inspection and sign-off have been completed.",
+
+                "Safety Equipment\n\nA valid fire extinguisher is available and readily accessible.",
+                "Safety Equipment\n\nA complete first aid kit is available in the vehicle.",
+                "Safety Equipment\n\nReflective warning triangles are available and serviceable.",
+                "Safety Equipment\n\nWheel chocks are available and in good condition.",
+                "Safety Equipment\n\nAn emergency contact list is available in the vehicle.",
+                "Safety Equipment\n\nEmergency response instructions are available and understood.",
+                "Safety Equipment\n\nA flashlight or torch is available and operational.",
+                "Safety Equipment\n\nReflective safety clothing is available for emergency use.",
+
+                "Route Assessment\n\nThe planned route has been reviewed and approved.",
+                "Route Assessment\n\nGPS navigation has been verified before departure.",
+                "Route Assessment\n\nAn alternative route has been identified in case of disruptions.",
+                "Route Assessment\n\nDelivery locations have been confirmed.",
+                "Route Assessment\n\nFuel stations along the route have been identified.",
+                "Route Assessment\n\nThe driver will comply with the 15 km/h speed limit within plant premises.",
+
+                "Road Conditions\n\nCurrent road surface conditions have been reviewed.",
+                "Road Conditions\n\nConstruction zones and road diversions have been identified.",
+                "Road Conditions\n\nHigh-traffic and accident-prone areas have been identified.",
+                "Road Conditions\n\nNarrow roads, sharp curves, and steep gradients have been assessed.",
+
+                "Height and Clearance Assessment\n\nThe overall loaded vehicle height has been measured and recorded.",
+                "Height and Clearance Assessment\n\nBridge, flyover, tunnel, and overhead clearances have been verified.",
+                "Height and Clearance Assessment\n\nOverhead electrical cables and tree branches have been assessed.",
+                "Height and Clearance Assessment\n\nHeight-restricted locations have been identified before departure.",
+                "Height and Clearance Assessment\n\nThe vehicle height is displayed and known to the driver.",
+
+                "Weather Assessment\n\nWeather forecasts for rain, fog, strong winds, and storms have been reviewed.",
+                "Weather Assessment\n\nExtreme temperature conditions have been considered in journey planning.",
+                "Weather Assessment\n\nAppropriate precautions have been identified for adverse weather conditions.",
+
+                "Traffic Assessment\n\nPeak traffic periods have been identified and considered.",
+                "Traffic Assessment\n\nUrban congestion areas have been reviewed.",
+                "Traffic Assessment\n\nSchool zones and pedestrian-intensive areas have been identified.",
+                "Traffic Assessment\n\nConstruction-related traffic impacts have been assessed.",
+
+                "Rest and Parking Planning\n\nSafe parking locations have been identified along the route.",
+                "Rest and Parking Planning\n\nPlanned rest breaks have been established.",
+                "Rest and Parking Planning\n\nEmergency parking locations are known.",
+                "Rest and Parking Planning\n\nFuel stops have been planned before departure.",
+
+                "Emergency Preparedness\n\nEmergency contact numbers are available and accessible.",
+                "Emergency Preparedness\n\nThe fire extinguisher is operational and within inspection validity.",
+                "Emergency Preparedness\n\nThe first aid kit is complete and stocked.",
+                "Emergency Preparedness\n\nReflective warning triangles and wheel chocks are accessible.",
+                "Emergency Preparedness\n\nEmergency response procedures are understood.",
+                "Emergency Preparedness\n\nBreakdown reporting procedures are understood.",
+                "Emergency Preparedness\n\nCommunication has been established with the transport coordinator or control room.",
+                "Emergency Preparedness\n\nCustomer contact information is available.",
+                "Emergency Preparedness\n\nRecovery and roadside assistance contact details are available.",
+                "Emergency Preparedness\n\nThe driver understands accident reporting requirements and procedures.",
+                "Emergency Preparedness\n\nSafe breakdown parking procedures are understood.",
+                "Emergency Preparedness\n\nThe driver is trained in the use of firefighting equipment.",
+                "Emergency Preparedness\n\nMobile communication systems have been tested and are operational before departure."
+
+            ],
+        };
+
+        /* =========================================
+           ELEMENT DOM SELECTORS
+        ========================================= */
+        const menu = document.getElementById("main-menu");
+        const startBtn = document.getElementById("start-btn");
+        const game = document.getElementById("game-world");
+        const stage = document.getElementById("viewport-stage");
+        const scene = document.getElementById("scene-container");
+        const worker = document.getElementById("worker");
+        const truck = document.getElementById("truck");
+        const dialogue = document.getElementById("dialogue");
+        const text = document.getElementById("text");
+        const title = document.getElementById("title");
+        const next = document.getElementById("next");
+        const close = document.getElementById("close");
+        const complete = document.getElementById("complete");
+        const reviewBtn = document.getElementById("review-btn");
+
+        /* =========================================
+           APPLICATION STATE ENGINE
+        ========================================= */
+        let activeModule = null;
+        let dialogueIndex = 0;
+        let workerVerified = false;
+        let truckVerified = false;
+
+        function updateStageScale() {
+            const scale = Math.max(window.innerWidth / 1920, window.innerHeight / 1080);
+            stage.style.setProperty("--stage-scale", scale);
+        }
+
+        window.addEventListener("resize", updateStageScale);
+        updateStageScale();
+
+        /* =========================================
+           FLOW CONTROLLERS & ZOOM MATRIX
+        ========================================= */
+        startBtn.onclick = () => {
+            clickSound.currentTime = 0;
+            clickSound.play();
+            menu.style.opacity = "0";
+            setTimeout(() => {
+                menu.style.display = "none";
+                game.style.display = "block";
+            }, 400);
+        };
+
+        // Smooth targeted position shifts using fixed viewport offset computations
+        function triggerZoom(target) {
+            zoomSound.currentTime = 0;
+            zoomSound.play();
+
+            if (target === "worker") {
+                // Higher camera on worker
+                scene.style.left = "930px";
+                scene.style.top = "40px";
+                scene.style.transform = "scale(2.5)";
+            } else if (target === "truck") {
+                // Higher camera on truck
+                scene.style.left = "-350px";
+                scene.style.top = "-20px";
+                scene.style.transform = "scale(1.8)";
+            }
+        }
+
+        function resetSceneZoom() {
+            zoomSound.currentTime = 0;
+            zoomSound.play();
+            scene.style.left = "0px";
+            scene.style.top = "0px";
+            scene.style.transform = "scale(1)";
+        }
+
+        /* =========================================
+           DIALOGUE ENGINE LOGIC
+        ========================================= */
+        function initiateModule(moduleType) {
+
+            activeModule = moduleType;
+            dialogueIndex = 0;
+
+            if (moduleType === "worker") {
+                dialogue.style.top = "";
+                dialogue.style.right = "";
+                dialogue.style.bottom = "48px";
+                dialogue.style.left = "50%";
+                dialogue.style.transform = "translateX(-50%)";
+            } else if (moduleType === "truck") {
+                dialogue.style.top = "50px";
+                dialogue.style.right = "50px";
+                dialogue.style.bottom = "auto";
+                dialogue.style.left = "auto";
+                dialogue.style.transform = "none";
+            }
+
+            dialogue.style.display = "block";
+
+            dialogueSound.currentTime = 0;
+            dialogueSound.play();
+
+            refreshDialogueDisplay();
+        }
+
+        function refreshDialogueDisplay() {
+            const dataSet = activeModule === "worker" ? config.workerDialogues : config.truckDialogues;
+            
+            title.innerHTML = activeModule === "worker" 
+                ? "Personnel Compliance Protocol" 
+                : "Fleet Asset Maintenance Checklist";
+            
+            text.innerText = dataSet[dialogueIndex];
+            
+            if (dialogueIndex === dataSet.length - 1) {
+                next.innerText = "Complete Inspection ✓";
+            } else {
+                next.innerText = "Next Step →";
+            }
+        }
+
+        function progressDialogue() {
+            clickSound.currentTime = 0;
+            clickSound.play();
+
+            const dataSet = activeModule === "worker" ? config.workerDialogues : config.truckDialogues;
+
+            if (dialogueIndex < dataSet.length - 1) {
+                dialogueIndex++;
+                refreshDialogueDisplay();
+            } else {
+                if (activeModule === "worker") {
+                    workerVerified = true;
+                    worker.classList.add('completed');
+                }
+                if (activeModule === "truck") {
+                    truckVerified = true;
+                    truck.classList.add('completed');
+                }
+                terminateDialogue();
+                evalCompletionState();
+            }
+        }
+
+        function terminateDialogue() {
+            dialogue.style.display = "none";
+            resetSceneZoom();
+            activeModule = null;
+            dialogueIndex = 0;
+        }
+
+        function evalCompletionState() {
+            if (workerVerified && truckVerified) {
+                setTimeout(() => {
+                    complete.style.display = "flex";
+                }, 800);
+            }
+        }
+
+        reviewBtn.onclick = () => {
+            clickSound.currentTime = 0;
+            clickSound.play();
+            complete.style.display = "none";
+            workerVerified = false;
+            truckVerified = false;
+            worker.classList.remove('completed');
+            truck.classList.remove('completed');
+            resetSceneZoom();
+        };
+
+        /* =========================================
+           SYSTEM INTERACTION RECIPIENTS
+        ========================================= */
+        worker.onclick = (e) => {
+            e.stopPropagation();
+            clickSound.currentTime = 0;
+            clickSound.play();
+            triggerZoom("worker");
+            initiateModule("worker");
+        };
+
+        truck.onclick = (e) => {
+            e.stopPropagation();
+            clickSound.currentTime = 0;
+            clickSound.play();
+            triggerZoom("truck");
+            initiateModule("truck");
+        };
+
+        next.onclick = (e) => {
+            e.stopPropagation();
+            progressDialogue();
+        };
+
+        close.onclick = (e) => {
+            e.stopPropagation();
+            clickSound.currentTime = 0;
+            clickSound.play();
+            terminateDialogue();
+        };
+
+        document.body.onclick = (e) => {
+            if (dialogue.style.display === "block") {
+                if (!dialogue.contains(e.target) && !worker.contains(e.target) && !truck.contains(e.target)) {
+                    terminateDialogue();
+                }
+            }
+        };
+    </script>
+</body>
+</html>
